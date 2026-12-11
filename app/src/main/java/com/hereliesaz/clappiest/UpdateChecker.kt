@@ -3,9 +3,12 @@ package com.hereliesaz.clappiest
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import com.google.android.gms.tasks.Tasks
-import com.google.android.play.core.appupdate.AppUpdateManagerFactory
-import com.google.android.play.core.install.model.UpdateAvailability
+import com.hereliesaz.aznavrail.updates.AzUpdateChannel
+import com.hereliesaz.aznavrail.updates.AzUpdateChecker
+import com.hereliesaz.aznavrail.updates.AzUpdateResult
+import com.hereliesaz.aznavrail.updates.play.AzPlayUpdates
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.atomic.AtomicReference
 import java.util.concurrent.TimeUnit
 
 /**
@@ -30,14 +33,21 @@ class UpdateChecker(private val context: Context, private val prefs: Prefs) {
     fun check(now: Long = System.currentTimeMillis()): Update? {
         if (!prefs.updateCheck) return null
         if (now - prefs.lastUpdateCheck < CHECK_INTERVAL_MS) return null
-        val info = try {
-            Tasks.await(AppUpdateManagerFactory.create(context).appUpdateInfo, TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        if (AzUpdateChecker.channel(context) != AzUpdateChannel.PLAY) return null
+        val answer = AtomicReference<AzUpdateResult>()
+        val done = CountDownLatch(1)
+        try {
+            AzPlayUpdates.query(context) { result -> answer.set(result); done.countDown() }
+            if (!done.await(TIMEOUT_SECONDS, TimeUnit.SECONDS)) return null
         } catch (_: Exception) {
-            return null // Not installed by Play, Play unavailable, or timed out.
+            return null
         }
+        val result = answer.get()
+        if (result !is AzUpdateResult.Available && result !is AzUpdateResult.UpToDate) return null
         prefs.lastUpdateCheck = now
-        if (info.updateAvailability() != UpdateAvailability.UPDATE_AVAILABLE) return null
-        val update = Update(info.availableVersionCode())
+        val available = result as? AzUpdateResult.Available ?: return null
+        val code = available.offer.version.substringAfterLast(' ').toIntOrNull() ?: return null
+        val update = Update(code)
         val snoozed = Snooze.isSnoozed(update.versionCode.toString(), prefs.snoozedKey, prefs.snoozedUntil, now)
         return if (snoozed) null else update
     }
