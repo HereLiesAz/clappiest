@@ -1,0 +1,24 @@
+{
+  "repository": "HereLiesAz/clappiest",
+  "repository_id": "1432045972",
+  "workflow_path": ".github/workflows/android-play-release.yml",
+  "execution_repository": "HereLiesAz/workflows",
+  "run_id": "49470618419",
+  "attempt": "1",
+  "created_at": "2026-12-15T05:23:35Z",
+  "conclusion": "success",
+  "target_sha": "0c910a5aadf55a86d22fe85788447c0d30703866",
+  "target_ref": "main",
+  "event": "workflow_dispatch",
+  "archive": {
+    "status": "complete",
+    "bytes": 168955,
+    "parts": [
+      {
+        "name": "logs.zip",
+        "bytes": 168955,
+        "sha": "24c680dcd9d46186c577b711873986efb2589b35"
+      }
+    ]
+  }
+}
